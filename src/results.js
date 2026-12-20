@@ -121,12 +121,12 @@ function evoChart(pts,mode){const W=640,H=180,P=8;const ys=pts.map(p=>p[1]),mn=M
    <polygon points="${X(0)},${Y(0)} ${line} ${X(pts.length-1)},${Y(0)}" fill="${c}" opacity=".12"/><polyline points="${line}" fill="none" stroke="${c}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
    <div class="evol"><span>${dBR(pts[0][0])}</span><b class="${cls(last)}">${mode==='u'?fu(last):brl(last)}</b><span>${dBR(pts[pts.length-1][0])}</span></div></div>`}
 function calGrid(ym,days,mode){const first=new Date(ym+'-01T12:00'),n=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),pad=first.getDay();
-  const vals=Object.keys(days).filter(d=>d.startsWith(ym)).map(d=>Math.abs(days[d].reduce((s,x)=>s+vv(x.v,mode),0)));const mx=Math.max(...vals,0)||1;
+  const vals=Object.keys(days).filter(d=>d.startsWith(ym)).map(d=>Math.abs(days[d].reduce((s,x)=>s+vv(x.v,'u'),0)));const mx=Math.max(...vals,0)||1;
   let c=WD.map(w=>`<div class="cw">${w}</div>`).join('')+'<div></div>'.repeat(pad);
   for(let i=1;i<=n;i++){const d=ym+'-'+String(i).padStart(2,'0'),L=days[d];
     if(!L){c+=`<div class="cd${d===today()?' td':''}"><span>${i}</span></div>`;continue}
-    const v=L.reduce((s,x)=>s+vv(x.v,mode),0),a=.18+.55*Math.abs(v)/mx;
-    c+=`<div class="cd has click${d===today()?' td':''}" data-day="${d}" style="background:color-mix(in srgb,var(${v>=0?'--win':'--loss'}) ${Math.round(a*100)}%,var(--card))"><span>${i}</span><b>${mode==='u'?fu(v,1):shortBRL(v)}</b><i>${L.length} ap.</i></div>`}
+    const v=L.reduce((s,x)=>s+vv(x.v,'u'),0),a=.18+.55*Math.abs(v)/mx;
+    c+=`<div class="cd has click${d===today()?' td':''}" data-day="${d}" style="background:color-mix(in srgb,var(${v>=0?'--win':'--loss'}) ${Math.round(a*100)}%,var(--card))"><span>${i}</span><b>${fu(L.reduce((s,x)=>s+x.v.u,0),1)}</b><i>${shortBRL(L.reduce((s,x)=>s+x.v.pl,0))} · ${L.length} ap.</i></div>`}
   return`<div class="cal">${c}</div><p class="hint">Toque num dia para ver as apostas dele.</p>`}
 const shortBRL=v=>{const a=Math.abs(v);return(v>0.004?'+':v<-0.004?'−':'')+(a>=1000?(a/1000).toFixed(1).replace('.',',')+'k':a.toFixed(0))};
 function dayList(dk,days,mode){if(!dk.length)return'<div class="empty">Nada no período.</div>';
