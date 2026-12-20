@@ -972,7 +972,7 @@ const QS=new URLSearchParams(location.search);
 const DEMO=QS.has('demo');
 const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
 /* atualização automática: o GitHub guarda a página em cache por alguns minutos; ao detectar versão nova, recarrega sozinho */
-const BUILD='1797694302';
+const BUILD='1797728580';
 async function checkUpdate(){if(DEMO||location.protocol==='file:')return;try{const t=await(await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&!document.querySelector('#modal.open')&&!F&&!(typeof tgPending==='function'&&tgPending())){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}catch{}}
 if(new URLSearchParams(location.search).get('v')&&!DEMO){const u=new URL(location.href);u.searchParams.delete('v');history.replaceState(null,'',u.toString())}
@@ -1352,10 +1352,16 @@ function msgNew(b,al){const out=[],head=b.kind==='simple'?'🎯 Nova aposta':b.k
   const byAg={};for(const a of al)for(const g of a.agentIds||[])(byAg[g]=byAg[g]||[]).push(a);
   for(const g in byAg){const ag=U(g);if(wants(ag,'novas'))out.push({chat:ag.tg.chat,text:`${head}\n${legsTxt(b)}\n`+byAg[g].map(a=>`• ${accName(ACC(a.accountId))} (${(a.clientIds||[]).map(uname).join(', ')}): ${mc(a.stake,a.cur)}`).join('\n')})}
   return out}
-function msgSettle(b,al){const out=[],r=b.result,ic=r==='win'||r==='hw'?'✅':r==='loss'||r==='hl'?'❌':r==='done'?'🏁':'↩️',t=betTitle(b);
-  for(const a of al){const p=allocPL(a);for(const cid of a.clientIds||[]){const c=U(cid);if(wants(c,'encerradas'))out.push({chat:c.tg.chat,text:`${ic} ${t}\nResultado na conta ${a.house}: ${mcs(p*cShare(a,cid),a.cur)}`})}}
+const RIC={win:'✅',hw:'½✅',void:'↩️',hl:'½❌',loss:'❌',pending:'⏳'};
+function msgSettle(b,al){const out=[],r=b.result,ic=r==='win'||r==='hw'?'✅':r==='loss'||r==='hl'?'❌':r==='done'?'🏁':'↩️',t=betTitle(b),many=b.kind&&b.kind!=='simple';
+  /* múltipla/sistema: lista das seleções com o resultado de cada uma */
+  const list=many?'\n'+legsSorted(b).map(l=>`${RIC[l.result||'pending']||''} ${legLabel(l)} @${odd(l.odds)}`).join('\n'):'';
+  const fin=(a,w)=>{const st=num(a.stake)*w,pl=allocPL(a)*w;return`Apostado: ${mc(st,a.cur)}\nRetorno: ${mc(st+pl,a.cur)}\n${pl>=0?'Lucro':'Prejuízo'}: ${mcs(pl,a.cur)}`};
+  for(const a of al){const p=allocPL(a);for(const cid of a.clientIds||[]){const c=U(cid);if(!wants(c,'encerradas'))continue;
+    out.push({chat:c.tg.chat,text:many?`${ic} ${t}${list}\n\nConta ${a.house}\n${fin(a,cShare(a,cid))}`:`${ic} ${t}\nResultado na conta ${a.house}: ${mcs(p*cShare(a,cid),a.cur)}`})}}
   const byAg={};for(const a of al)for(const g of a.agentIds||[])(byAg[g]=byAg[g]||[]).push(a);
-  for(const g in byAg){const ag=U(g);if(wants(ag,'encerradas'))out.push({chat:ag.tg.chat,text:`${ic} ${t}\n`+byAg[g].map(a=>`• ${accName(ACC(a.accountId))}: ${mcs(allocPL(a),a.cur)}`).join('\n')})}
+  for(const g in byAg){const ag=U(g);if(!wants(ag,'encerradas'))continue;
+    out.push({chat:ag.tg.chat,text:many?`${ic} ${t}${list}\n\n`+byAg[g].map(a=>`${accName(ACC(a.accountId))}\n${fin(a,1)}`).join('\n\n'):`${ic} ${t}\n`+byAg[g].map(a=>`• ${accName(ACC(a.accountId))}: ${mcs(allocPL(a),a.cur)}`).join('\n')})}
   return out}
 
 /* ================= PENDENTES ================= */
@@ -1491,7 +1497,9 @@ function betModal(id){const b=D.bets.find(x=>x.id===id);if(!b)return;const al=al
       const o=ops.find(o=>o.id===a.id);if(o)Object.assign(o.v,v);else ops.push({op:'update',c:'allocs',id:a.id,v})}
     if(!chg.length){closeModal();return}
     ops.unshift({op:'update',c:'bets',id,v:{...bv,log:[...(b.log||[]),logE('Editou: '+[...new Set(chg)].join(', '))]}});
-    if(await save(ops,'Aposta atualizada'))closeModal()};
+    const was=b.result;
+    if(await save(ops,'Aposta atualizada')){closeModal();
+      if(res.result!=='pending'&&was==='pending'){const nb={...b,...bv};notify(msgSettle(nb,liveAllocs(id).map(a=>{const o=ops.find(x=>x.c==='allocs'&&x.id===a.id);return o?{...a,...o.v}:a})))}}};
   $('#bedit')?.addEventListener('click',()=>editBet(id));
   $('#bcan')?.addEventListener('click',async()=>{const why=await ask({title:'Cancelar aposta',msg:'A aposta fica no histórico marcada como cancelada, sem valer para ninguém. Escreva o motivo (todos verão).',input:true,placeholder:'ex.: registrada em duplicidade',ok:'Cancelar aposta',danger:true});if(why===null)return;
     const ops=[{op:'update',c:'bets',id,v:{status:'canceled',cancelWhy:why,log:[...(b.log||[]),logE('Cancelou: '+why)]}}];for(const a of al)ops.push({op:'update',c:'allocs',id:a.id,v:{status:'canceled'}});
