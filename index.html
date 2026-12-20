@@ -972,7 +972,7 @@ const QS=new URLSearchParams(location.search);
 const DEMO=QS.has('demo');
 const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
 /* atualização automática: o GitHub guarda a página em cache por alguns minutos; ao detectar versão nova, recarrega sozinho */
-const BUILD='1797728580';
+const BUILD='1797764090';
 async function checkUpdate(){if(DEMO||location.protocol==='file:')return;try{const t=await(await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&!document.querySelector('#modal.open')&&!F&&!(typeof tgPending==='function'&&tgPending())){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}catch{}}
 if(new URLSearchParams(location.search).get('v')&&!DEMO){const u=new URL(location.href);u.searchParams.delete('v');history.replaceState(null,'',u.toString())}
@@ -1373,7 +1373,8 @@ const betGR=(b,pl)=>b.result==='win'||b.result==='hw'?'g':b.result==='loss'||b.r
 function rPend(){const el=$('#plist');if(!el)return;
   /* pendentes + as que encerraram hoje (somem quando vira o dia) */
   const Lp=visBets().filter(b=>b.result==='pending'&&b.status!=='canceled');
-  const Ld=visBets().filter(b=>b.result!=='pending'&&b.status!=='canceled'&&(dayOfTs(b.settledAt)||betKey(b).slice(0,10))===today());
+  /* encerradas do dia: contam no dia da aposta (não no dia em que o resultado foi marcado) */
+  const Ld=visBets().filter(b=>b.result!=='pending'&&b.status!=='canceled'&&betKey(b).slice(0,10)===today());
   const L=[...Lp,...Ld].sort(byAsc);
   let tot=0;for(const b of Lp)tot+=sumAl(liveAllocs(b.id).filter(a=>a.result==='pending')).st;
   let dpl=0,g=0,r=0,v=0;for(const b of Ld){const p=sumAl(liveAllocs(b.id)).pl;dpl+=p;if(b.kind&&b.kind!=='simple')continue;const x=betGR(b,p);if(x==='g')g++;else if(x==='r')r++;else v++}

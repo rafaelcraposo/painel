@@ -214,7 +214,8 @@ const betGR=(b,pl)=>b.result==='win'||b.result==='hw'?'g':b.result==='loss'||b.r
 function rPend(){const el=$('#plist');if(!el)return;
   /* pendentes + as que encerraram hoje (somem quando vira o dia) */
   const Lp=visBets().filter(b=>b.result==='pending'&&b.status!=='canceled');
-  const Ld=visBets().filter(b=>b.result!=='pending'&&b.status!=='canceled'&&(dayOfTs(b.settledAt)||betKey(b).slice(0,10))===today());
+  /* encerradas do dia: contam no dia da aposta (não no dia em que o resultado foi marcado) */
+  const Ld=visBets().filter(b=>b.result!=='pending'&&b.status!=='canceled'&&betKey(b).slice(0,10)===today());
   const L=[...Lp,...Ld].sort(byAsc);
   let tot=0;for(const b of Lp)tot+=sumAl(liveAllocs(b.id).filter(a=>a.result==='pending')).st;
   let dpl=0,g=0,r=0,v=0;for(const b of Ld){const p=sumAl(liveAllocs(b.id)).pl;dpl+=p;if(b.kind&&b.kind!=='simple')continue;const x=betGR(b,p);if(x==='g')g++;else if(x==='r')r++;else v++}
