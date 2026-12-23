@@ -40,7 +40,9 @@ function rBase(){const cid=rCid(),q=nz(RF.q);
     .map(b=>({b,d:betDay(b),v:betVal(b)})).filter(x=>x.v.n>0)}
 const fv=(v,mode)=>mode==='u'?fu(v.u):brl(v.pl);
 const vv=(v,mode)=>mode==='u'?v.u:v.pl;
-function agg(L){const r={n:0,st:0,pl:0,u:0,g:0,l:0,o:0};for(const x of L){r.n++;r.st+=x.v.st;r.pl+=x.v.pl;r.u+=x.v.u;r.o+=betOdd(x.b);if(x.v.pl>0.004)r.g++;else if(x.v.pl<-0.004)r.l++}return r}
+/* odd média: sistema conta cada seleção pela odd dela; múltipla pela odd total; todas as apostas, green ou red */
+function agg(L){const r={n:0,st:0,pl:0,u:0,g:0,l:0,o:0,on:0};for(const x of L){r.n++;r.st+=x.v.st;r.pl+=x.v.pl;r.u+=x.v.u;
+    if(x.b.kind==='system')for(const l of legsOf(x.b)){const o=num(l.odds);if(o>0){r.o+=o;r.on++}}else{const o=betOdd(x.b);if(o>0){r.o+=o;r.on++}}if(x.v.pl>0.004)r.g++;else if(x.v.pl<-0.004)r.l++}return r}
 function vResultados(){const m=$('#main');const st=isStaff();
   const myAccs=D.accounts.filter(a=>isA()||(a.agentIds||[]).includes(ME.id)||isC());
   const markets=[...new Set(visBets().map(betMarket))].filter(x=>x&&x!=='—').sort();
@@ -74,7 +76,7 @@ function rRes(){const mode=RF.mode,all=rBase(),[from,to]=perRange();const L=all.
    <div><span>ROI</span><b class="${cls(A.pl)}">${pc(A.st?A.pl/A.st:NaN)}</b><span>sobre ${rs(A.st)} apostados</span></div>
    <div><span>Apostas</span><b>${A.n}</b><span>${A.g} green · ${A.l} red</span></div>
    ${(()=>{const inv=cid?(FIN[cid]?.investido||0):clients().reduce((t,c)=>t+(FIN[c.id]?.investido||0),0);return`<div><span>Sobre a banca</span><b class="${cls(A.pl)}">${pc(inv>0.004?A.pl/inv:NaN)}</b><span>banca investida ${rs(inv)}</span></div>`})()}
-   <div><span>Acerto</span><b>${pc(A.g+A.l?A.g/(A.g+A.l):NaN,0).replace('+','')}</b><span>odd média ${A.n?(A.o/A.n).toFixed(2).replace('.',','):'—'}</span></div></div>`;
+   <div><span>Acerto</span><b>${pc(A.g+A.l?A.g/(A.g+A.l):NaN,0).replace('+','')}</b><span>odd média ${A.on?(A.o/A.on).toFixed(2).replace('.',','):'—'}</span></div></div>`;
   /* evolução */
   const days={};for(const x of L){(days[x.d]=days[x.d]||[]).push(x)}
   const dk=Object.keys(days).sort();
@@ -183,7 +185,7 @@ function reportModal(cid,ym){const c=U(cid);const months=reportMonths(cid);ym=ym
    <div id="report" class="report">
     <div class="rph"><div><div class="rpl"><span class="rf sm">R<em>·</em>F</span></div><h2>${mName(ym)}</h2><div class="hint">${esc(c.name)} · gerado em ${dtBR(Date.now())}</div></div>
      <div class="rpbig ${cls(A.pl)}"><span>Resultado das apostas</span><b>${brl(A.pl)}</b><i>${fu(A.u)} · ROI ${pc(A.st?A.pl/A.st:NaN)}</i></div></div>
-    <div class="kp">${kpi('Apostas',A.n,`${A.g} green · ${A.l} red`)}${kpi('Acerto',pc(A.g+A.l?A.g/(A.g+A.l):NaN,0).replace('+',''),`odd média ${A.n?(A.o/A.n).toFixed(2).replace('.',','):'—'}`)}${kpi('Apostado',rs(A.st))}${kpi('Dias com aposta',Object.keys(days).length,best.length?`melhor: ${dBR(best[0])}`:'')}</div>
+    <div class="kp">${kpi('Apostas',A.n,`${A.g} green · ${A.l} red`)}${kpi('Acerto',pc(A.g+A.l?A.g/(A.g+A.l):NaN,0).replace('+',''),`odd média ${A.on?(A.o/A.on).toFixed(2).replace('.',','):'—'}`)}${kpi('Apostado',rs(A.st))}${kpi('Dias com aposta',Object.keys(days).length,best.length?`melhor: ${dBR(best[0])}`:'')}</div>
     <h3>Dia a dia</h3>${calGrid(ym,days,'brl').replace(/ click/g,'').replace(/<p class="hint">.*?<\/p>/,'')}
     ${Object.keys(bySport).length?`<h3>Por esporte</h3><table class="rows"><tbody>${Object.entries(bySport).map(([k,v])=>{const a=agg(v);return`<tr><td><b>${esc(k)}</b></td><td class="n">${a.n} apostas</td><td class="n ${cls(a.pl)}">${pc(a.st?a.pl/a.st:NaN)}</td><td class="n ${cls(a.pl)}"><b>${brl(a.pl)}</b></td></tr>`}).join('')}</tbody></table>`:''}
     <h3>Movimentações do mês</h3><table class="rows"><tbody>
