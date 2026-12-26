@@ -41,8 +41,10 @@ function rBase(){const cid=rCid(),q=nz(RF.q);
 const fv=(v,mode)=>mode==='u'?fu(v.u):brl(v.pl);
 const vv=(v,mode)=>mode==='u'?v.u:v.pl;
 /* odd média: sistema conta cada seleção pela odd dela; múltipla pela odd total; todas as apostas, green ou red */
-function agg(L){const r={n:0,st:0,pl:0,u:0,g:0,l:0,o:0,on:0};for(const x of L){r.n++;r.st+=x.v.st;r.pl+=x.v.pl;r.u+=x.v.u;
-    if(x.b.kind==='system')for(const l of legsOf(x.b)){const o=num(l.odds);if(o>0){r.o+=o;r.on++}}else{const o=betOdd(x.b);if(o>0){r.o+=o;r.on++}}if(x.v.pl>0.004)r.g++;else if(x.v.pl<-0.004)r.l++}return r}
+/* sistema: cada seleção conta como uma aposta (quantidade, green/red e acerto); o dinheiro continua o do sistema */
+function agg(L){const r={n:0,st:0,pl:0,u:0,g:0,l:0,o:0,on:0};for(const x of L){r.st+=x.v.st;r.pl+=x.v.pl;r.u+=x.v.u;
+    if(x.b.kind==='system'){for(const l of legsOf(x.b)){r.n++;const o=num(l.odds);if(o>0){r.o+=o;r.on++}if(l.result==='win'||l.result==='hw')r.g++;else if(l.result==='loss'||l.result==='hl')r.l++}}
+    else{r.n++;const o=betOdd(x.b);if(o>0){r.o+=o;r.on++}if(x.v.pl>0.004)r.g++;else if(x.v.pl<-0.004)r.l++}}return r}
 function vResultados(){const m=$('#main');const st=isStaff();
   const myAccs=D.accounts.filter(a=>isA()||(a.agentIds||[]).includes(ME.id)||isC());
   const markets=[...new Set(visBets().map(betMarket))].filter(x=>x&&x!=='—').sort();
