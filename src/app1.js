@@ -15,7 +15,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RES={pending:'Pendente',win:'Green',hw:'½ Green',void:'Devolvida',hl:'½ Red',loss:'Red',done:'Encerrado',canceled:'Cancelada'};
 const ROLE={admin:'Administrador',agent:'Agente',client:'Cliente'};
-const LT={perda:'Prejuízo de conta encerrada',aporte:'Aporte do cliente',retirada:'Devolução ao cliente',deposito:'Depósito na casa',saque:'Saque da casa',custo:'Custo',ajuste:'Ajuste de saldo'};
+const LT={perda:'Prejuízo de conta encerrada',aporte:'Aporte do cliente',retirada:'Devolução ao cliente',deposito:'Depósito na casa',saque:'Saque da casa',custo:'Custo',ajuste:'Ajuste de saldo',comissao:'Divisão de lucro'};
 const COSTK=['Celular','Chip','Recarga','Outro'];
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const nowHM=()=>new Date().toTimeString().slice(0,5);

@@ -66,11 +66,14 @@ function computeAll(D,S,admins){const AF={};for(const ac of D.accounts)AF[ac.id]
   const FIN={};for(const u of D.users.filter(u=>u.role==='client'))FIN[u.id]=clientFin(u,D,S,admins,AF);return{AF,FIN}}
 function clientFin(user,D,S,admins,AF){const cid=user.id,agents=user.agentIds||[];
   const led=D.ledger.filter(l=>l.clientId===cid&&!l.void);
+  /* comissão só existe quando o admin registra (lançamento 'comissao'); o cálculo por saque é apenas sugestão */
+  let comTot=0;const com=[];
   let aportes=0,retiradas=0,custos=0,perdasL=0,depBRL=0,saqBRL=0;const evs=[];const A={};
   for(const l of led){const v=nnum(l.amount);
     if(l.type==='aporte')aportes+=v;else if(l.type==='retirada')retiradas+=v;
     else if(l.type==='custo'){custos+=v;evs.push({t:ledT(l),k:'custo',v,ref:l})}
-    else if(l.type==='perda'){perdasL+=v;evs.push({t:ledT(l),k:'perda',v,acc:l.accountId,ref:l})}}
+    else if(l.type==='perda'){perdasL+=v;evs.push({t:ledT(l),k:'perda',v,acc:l.accountId,ref:l})}
+    else if(l.type==='comissao'){comTot+=v;com.push({t:ledT(l),id:l.id,amount:R2(v),parts:l.parts||{},note:l.note||'',by:l.by,ref:l,cid})}}
   let contas=0,emJogo=0,saldo=0;
   for(const ac of D.accounts){if(!accClients(ac).includes(cid))continue;const af=AF[ac.id];if(!af)continue;const c=af.cl[cid]||{cap:0,dep:0,depBRL:0,saqBRL:0,lucroBRL:0,ev:[]};
     depBRL+=c.depBRL;saqBRL+=c.saqBRL;for(const e of c.ev)evs.push(e);
@@ -79,14 +82,15 @@ function clientFin(user,D,S,admins,AF){const cid=user.id,agents=user.agentIds||[
       myPatrBRL:R2(open?af.patr*w*rt:0),myEmJogoBRL:R2(open?af.emJogo*w*rt:0),myDep:R2(c.dep),myDepBRL:R2(c.depBRL),myCap:R2(c.cap),res:af.res,nPend:af.nPend};
     if(open){contas+=af.patr*w*rt;emJogo+=af.emJogo*w*rt;saldo+=af.saldo*w*rt}}
   evs.sort((x,y)=>x.t-y.t);
-  let carry=0,lucroReal=0,perdas=0,recup=0,comTot=0,cliPart=0;const com=[];
+  let carry=0,lucroReal=0,perdas=0,recup=0,comSug=0,cliPart=0;const sug=[];
   for(const e of evs){if(e.k==='perda'||e.k==='custo'){carry+=e.v;perdas+=e.v;continue}
     lucroReal+=e.v;const rec=Math.min(e.v,carry);carry-=rec;recup+=rec;const base=e.v-rec;
-    if(base>0.004){const s=splitCommission(base,admins,agents);const p=Object.values(s.parts).reduce((a,b)=>a+b,0);comTot+=p;cliPart+=s.cli;
-      com.push({t:e.t,acc:e.acc,lucro:R2(e.v),rec:R2(rec),base:R2(base),cli:R2(s.cli),parts:Object.fromEntries(Object.entries(s.parts).map(([k,v])=>[k,R2(v)])),ref:e.ref,cid})}}
+    if(base>0.004){const s=splitCommission(base,admins,agents);const p=Object.values(s.parts).reduce((a,b)=>a+b,0);comSug+=p;cliPart+=s.cli;
+      sug.push({t:e.t,acc:e.acc,lucro:R2(e.v),rec:R2(rec),base:R2(base),cli:R2(s.cli),parts:Object.fromEntries(Object.entries(s.parts).map(([k,v])=>[k,R2(v)])),ref:e.ref,cid})}}
   const caixa=aportes-retiradas-depBRL+saqBRL-custos-comTot,banca=contas+caixa,investido=aportes-retiradas;
   return{cid,acc:A,evs,com,aportes:R2(aportes),retiradas:R2(retiradas),custos:R2(custos),caixa:R2(caixa),contas:R2(contas),banca:R2(banca),investido:R2(investido),
-    resultado:R2(banca-investido),emJogo:R2(emJogo),saldoContas:R2(saldo),lucroReal:R2(lucroReal),perdas:R2(perdas),recup:R2(recup),carry:R2(carry),comTot:R2(comTot),cliPart:R2(cliPart)}}
+    resultado:R2(banca-investido),emJogo:R2(emJogo),saldoContas:R2(saldo),lucroReal:R2(lucroReal),perdas:R2(perdas),recup:R2(recup),carry:R2(carry),comTot:R2(comTot),cliPart:R2(cliPart),
+    sug,comSug:R2(comSug),comDisp:R2(Math.max(0,comSug-comTot))}}
 /* unidade padrão de uma conta: a definida na própria conta (contas antigas sem ela: soma das unidades antigas dos clientes) */
 function accUnit(ac,D){if(nnum(ac.unit)>0)return R2(nnum(ac.unit));const k=(ac.cur||'BRL')==='USD'?'unitUSD':'unitBRL';return R2(accClients(ac).reduce((s,id)=>s+nnum((D.users.find(u=>u.id===id)||{})[k]),0))}
 function defaultStake(kind,unit,n){if(kind==='multiple')return'';if(kind==='system')return R2(unit*2/3*(n||1));return R2(unit)}

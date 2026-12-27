@@ -179,7 +179,7 @@ function reportModal(cid,ym){const c=U(cid);const months=reportMonths(cid);ym=ym
   const sv=RF;RF={...RF,per:'all',sport:'',lg:'',book:'',market:'',kind:'',oddr:'',cid,acc:'',q:''};const L=rBase().filter(x=>x.d.startsWith(ym));RF=sv;
   const A=agg(L),days={};for(const x of L)(days[x.d]=days[x.d]||[]).push(x);
   const mov=extratoRows(cid).filter(r=>msDay(r.t).startsWith(ym)&&!r.void);const sum=k=>mov.filter(r=>r.l?.type===k).reduce((s,r)=>s+num(r.v),0);
-  const com=mov.filter(r=>!r.l&&r.txt.startsWith('Divisão')).reduce((s,r)=>s-num(r.v),0),custos=-sum('custo'),aportes=sum('aporte'),retir=-sum('retirada');
+  const com=mov.filter(r=>r.l?.type==='comissao').reduce((s,r)=>s-num(r.v),0),custos=-sum('custo'),aportes=sum('aporte'),retir=-sum('retirada');
   const f=FIN[cid];const bySport={};for(const x of L)(bySport[betSport(x.b)]=bySport[betSport(x.b)]||[]).push(x);
   const best=Object.keys(days).sort((a,b)=>days[b].reduce((s,x)=>s+x.v.pl,0)-days[a].reduce((s,x)=>s+x.v.pl,0));
   openModal(`<div class="mh noprint"><div><h2>Resumo do mês</h2><p class="sub">${esc(c.name)}</p></div><button class="btn ghost" data-close>Fechar</button></div>
@@ -192,10 +192,10 @@ function reportModal(cid,ym){const c=U(cid);const months=reportMonths(cid);ym=ym
     ${Object.keys(bySport).length?`<h3>Por esporte</h3><table class="rows"><tbody>${Object.entries(bySport).map(([k,v])=>{const a=agg(v);return`<tr><td><b>${esc(k)}</b></td><td class="n">${a.n} apostas</td><td class="n ${cls(a.pl)}">${pc(a.st?a.pl/a.st:NaN)}</td><td class="n ${cls(a.pl)}"><b>${brl(a.pl)}</b></td></tr>`}).join('')}</tbody></table>`:''}
     <h3>Movimentações do mês</h3><table class="rows"><tbody>
      ${aportes?`<tr><td>Aportes</td><td class="n">${brl(aportes)}</td></tr>`:''}${retir?`<tr><td>Devoluções</td><td class="n">${brl(-retir)}</td></tr>`:''}
-     <tr><td>Lucro sacado das casas</td><td class="n">${rs(f.com.filter(x=>msDay(x.t).startsWith(ym)).reduce((s,x)=>s+x.lucro,0))}</td></tr>
+     <tr><td>Lucro sacado das casas</td><td class="n">${rs(f.sug.filter(x=>msDay(x.t).startsWith(ym)).reduce((s,x)=>s+x.lucro,0))}</td></tr>
      <tr><td>Comissão da mesa</td><td class="n">${com?brl(-com):'R$ 0,00'}</td></tr>${custos?`<tr><td>Custos (chip, recarga, celular)</td><td class="n">${brl(-custos)}</td></tr>`:''}</tbody></table>
     <h3>Situação hoje</h3><div class="kp">${kpi('Banca atual',rs(f.banca),'contas + caixa')}${kpi('Investido',rs(f.investido))}${kpi('Resultado total',brl(f.resultado),pc(f.investido?f.resultado/f.investido:NaN),cls(f.resultado))}</div>
-    <p class="hint">Valores em R$ (contas em dólar pela cotação US$ 1 = ${rs(S.usdRate)}). O lucro é dividido só quando há saque com lucro novo.</p></div>`);
+    <p class="hint">Valores em R$ (contas em dólar pela cotação US$ 1 = ${rs(S.usdRate)}). A divisão de lucro só é descontada quando a mesa registra.</p></div>`);
   $('#rmM').onchange=e=>reportModal(cid,e.target.value);
   $('#rmP').onclick=()=>{document.body.classList.add('printing');const t=document.title;document.title=`Painel - ${c.name} - ${mName(ym)}`;setTimeout(()=>{print();document.body.classList.remove('printing');document.title=t},50)}}
 document.addEventListener('click',e=>{if(e.target.closest('#irep')&&ME)reportModal(ME.id)});

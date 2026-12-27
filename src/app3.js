@@ -3,7 +3,7 @@ const kpi=(lab,v,sub,c,big)=>`<div${big?' class="big"':''}><span>${lab}</span><b
 function finKPIs(f,full){const row=(l,v,c)=>`<div><span>${l}</span><b class="${c||''}">${v}</b></div>`;
   return`<div class="kp">${kpi('Banca atual',rs(f.banca),'contas abertas + caixa, em R$','',true)}${kpi('Investido',rs(f.investido),'aportes − devoluções')}
   ${kpi('Resultado',brl(f.resultado),f.investido?pc(f.resultado/f.investido)+' sobre o investido':'',cls(f.resultado))}${kpi('Em jogo',rs(f.emJogo),'apostas pendentes')}${full&&f.carry>0.004?kpi('Prejuízo a recuperar',rs(f.carry),'antes de nova comissão','neg'):''}</div>
-  ${full?`<details class="more"><summary>Mais números</summary><div class="dl">${row('Nas casas (parte estimada, em R$)',rs(f.contas))}${row('Caixa com o agente (fora das casas)',rs(f.caixa),f.caixa<-0.004?'neg':'')}${row('Lucro sacado das casas',rs(f.lucroReal))}${row('Prejuízo recuperado',rs(f.recup))}${row('Comissões descontadas',rs(f.comTot))}${row('Custos',rs(f.custos))}${row('Prejuízo a recuperar',rs(f.carry),f.carry>0.004?'neg':'')}${row('Cotação usada',`US$ 1 = ${rs(S.usdRate)}`)}</div></details>`:''}`}
+  ${full?`<details class="more"><summary>Mais números</summary><div class="dl">${row('Nas casas (parte estimada, em R$)',rs(f.contas))}${row('Caixa com o agente (fora das casas)',rs(f.caixa),f.caixa<-0.004?'neg':'')}${row('Lucro sacado das casas',rs(f.lucroReal))}${row('Prejuízo recuperado',rs(f.recup))}${row('Comissões registradas',rs(f.comTot))}${row('Comissão disponível para registrar',rs(f.comDisp))}${row('Custos',rs(f.custos))}${row('Prejuízo a recuperar',rs(f.carry),f.carry>0.004?'neg':'')}${row('Cotação usada',`US$ 1 = ${rs(S.usdRate)}`)}</div></details>`:''}`}
 function vClientes(){const L=clients();const FF=L.map(c=>FIN[c.id]).filter(Boolean);const t=k=>FF.reduce((s,f)=>s+f[k],0);
   $('#main').innerHTML=`<div class="sec" style="margin-top:0"><h1>Clientes</h1>${isA()?'<a class="btn sm" href="#equipe">+ Cadastrar cliente</a>':''}</div>
    <p class="sub">${isG()?'Sua carteira.':'Todos os clientes da mesa.'} Valores em R$ (cotação US$ 1 = ${rs(S.usdRate)}).</p>
@@ -16,12 +16,12 @@ function vClientes(){const L=clients();const FF=L.map(c=>FIN[c.id]).filter(Boole
 function vCliente(cid){const c=U(cid);if(!c||(!isA()&&!(c.agentIds||[]).includes(ME.id))){location.hash='#clientes';return}
   const f=FIN[cid];
   $('#main').innerHTML=`<p><a href="#clientes" class="hint">← Clientes</a></p><h1>${esc(c.name)}</h1><p class="sub">${c.phone?esc(c.phone)+' · ':''}Agente${(c.agentIds||[]).length>1?'s':''}: ${(c.agentIds||[]).map(uname).join(', ')||'—'} · Telegram ${c.tg?.chat?'conectado':'não conectado'}</p>
-   <div class="acts">${[['aporte','+ Aporte'],['deposito','+ Depósito'],['saque','+ Saque'],['custo','+ Custo'],['retirada','+ Devolução'],...(isA()?[['ajuste','Corrigir saldo']]:[])].map(([k,n])=>`<button class="btn sm" data-led="${k}">${n}</button>`).join('')}<button class="btn sm pri" id="nacc">+ Conta</button><button class="btn sm" id="crep">Resumo do mês</button></div>
+   <div class="acts">${[['aporte','+ Aporte'],['deposito','+ Depósito'],['saque','+ Saque'],['custo','+ Custo'],['retirada','+ Devolução'],...(isA()?[['ajuste','Corrigir saldo'],['comissao','Registrar comissão']]:[])].map(([k,n])=>`<button class="btn sm" data-led="${k}">${n}</button>`).join('')}<button class="btn sm pri" id="nacc">+ Conta</button><button class="btn sm" id="crep">Resumo do mês</button></div>
    ${finKPIs(f,true)}
    <div class="sec"><h2>Contas</h2></div>${accTable(Object.keys(f.acc).map(ACC).filter(Boolean),false,cid)}
    <div class="sec"><h2>Extrato</h2><span class="hint">mais recente primeiro</span></div>${extratoTable(cid,true)}
    <div class="sec"><h2>Apostas</h2></div>${allocTableC(cid)}`;
-  $$('[data-led]').forEach(b=>b.onclick=()=>{const t=b.dataset.led;if(t==='saque'||t==='ajuste'){pickAcc(cid,id=>t==='saque'?saqueModal(id):saldoModal(id));return}ledModal(cid,t)});$('#nacc').onclick=()=>accModal(null,[cid]);$('#crep').onclick=()=>reportModal(cid)}
+  $$('[data-led]').forEach(b=>b.onclick=()=>{const t=b.dataset.led;if(t==='comissao'){comModal(cid);return}if(t==='saque'||t==='ajuste'){pickAcc(cid,id=>t==='saque'?saqueModal(id):saldoModal(id));return}ledModal(cid,t)});$('#nacc').onclick=()=>accModal(null,[cid]);$('#crep').onclick=()=>reportModal(cid)}
 function pickAcc(cid,fn){const accs=D.accounts.filter(a=>accClients(a).includes(cid));if(!accs.length){toast('Cadastre uma conta primeiro');return}if(accs.length===1){fn(accs[0].id);return}
   openModal(`<div class="mh"><h2>Qual conta?</h2><button class="btn ghost" data-close>Fechar</button></div>${accs.map(a=>`<button class="btn" style="width:100%;margin-bottom:8px;justify-content:space-between" data-pk="${a.id}"><span>${esc(accName(a))}</span><span class="hint">${a.status==='encerrada'?'encerrada':mc(AF[a.id]?.saldo||0,accCur(a))}</span></button>`).join('')}`);
   $$('[data-pk]').forEach(b=>b.onclick=()=>{closeModal();fn(b.dataset.pk)})}
@@ -39,15 +39,15 @@ function extratoRows(cid){const f=FIN[cid];const rows=[];
     if(l.type==='deposito')rows.push({t:ledT(l),l,txt:'Depósito na casa'+acc,v:-brlOf(l,cur,S),note:[cur==='USD'?`${mc(l.amount,cur)} na conta`:'',l.note].filter(Boolean).join(' · '),by:l.by,void:l.void});
     else if(l.type==='saque')rows.push({t:ledT(l),l,txt:'Saque da casa'+acc,v:brlOf(l,cur,S),note:[cur==='USD'?`${mc(l.amount,cur)} da conta`:'',l.note].filter(Boolean).join(' · '),by:l.by,void:l.void});
     else if(l.type==='ajuste'){const n=a?accClients(a).length:1,part=n>1?num(l.amount)*(AF[a.id]?.share(cid)??1/n):num(l.amount);rows.push({t:ledT(l),l,txt:'Correção de saldo'+acc,v:null,info:mcs(part,cur),cls:part<0?'neg':'pos',note:l.note?'motivo: '+l.note:'',by:l.by,void:l.void})}
+    else if(l.type==='comissao')rows.push({t:ledT(l),l,txt:'Divisão de lucro',v:-num(l.amount),note:l.note||'',by:l.by,void:l.void});
     else if(l.type==='perda')rows.push({t:ledT(l),l,txt:'Prejuízo da conta encerrada'+acc,v:null,info:rs(l.amount),note:'Será recuperado antes de nova comissão'+(l.note?' · '+l.note:''),by:l.by,void:l.void});
     else rows.push({t:ledT(l),l,txt:LT[l.type]+(l.costKind?' · '+l.costKind:''),v:['retirada','custo'].includes(l.type)?-num(l.amount):num(l.amount),note:l.note,by:l.by,void:l.void})}
-  for(const c of f.com)rows.push({t:c.t+1e-3,txt:`Divisão de lucro · ${accName(ACC(c.acc))}`,v:-(c.base-c.cli),note:`Lucro no saque ${rs(c.lucro)}${c.rec>0.004?`, ${rs(c.rec)} recuperou prejuízo`:''}; ${rs(c.base)} dividido: ${rs(c.cli)} seu, ${rs(c.base-c.cli)} comissão`});
   return rows.sort((a,b)=>b.t-a.t)}
 function extratoTable(cid,staff){const rows=extratoRows(cid);if(!rows.length)return'<div class="empty">Sem movimentações.</div>';
   return`<div class="scroll"><table class="rows"><thead><tr><th data-r="nl">Data</th><th data-r="t">Movimento</th><th class="n" data-r="a">Valor (R$)</th><th data-r="nl full">Detalhe</th>${staff?'<th></th>':''}</tr></thead><tbody>${rows.map(r=>`<tr${r.void?' class="void"':''}><td>${dtBR(r.t)}</td><td><b>${esc(r.txt)}</b>${r.void?` <span class="tag t-void">estornado</span>`:''}</td>
    <td class="n ${r.v==null?(r.cls||'neg'):''}">${r.v==null?r.info:(r.l&&['deposito','saque'].includes(r.l.type)?'':sg(r.v))+rs(r.v)}</td><td class="hint">${esc(r.note||'')}${r.by&&staff?`${r.note?" · ":""}por ${esc(uname(r.by))}`:''}${r.void&&r.l.voidWhy?` · estorno: ${esc(r.l.voidWhy)}`:''}</td>
-   ${staff?`<td>${r.l&&!r.void&&!r.l.group?`<button class="btn ghost sm" data-void="${r.l.id}">Estornar</button>`:r.l&&!r.void&&r.l.group?`<button class="btn ghost sm" data-void="${r.l.id}">Estornar saque</button>`:''}</td>`:''}</tr>`).join('')}</tbody></table></div>
-   <p class="hint">Depósitos e saques mostram em R$ o valor que saiu/entrou do caixa. A divisão de lucro acontece só quando um saque tem lucro novo.</p>`}
+   ${staff?`<td>${r.l&&!r.void&&!r.l.group&&(r.l.type!=='comissao'||isA())?`<button class="btn ghost sm" data-void="${r.l.id}">Estornar</button>`:r.l&&!r.void&&r.l.group?`<button class="btn ghost sm" data-void="${r.l.id}">Estornar saque</button>`:''}</td>`:''}</tr>`).join('')}</tbody></table></div>
+   <p class="hint">Depósitos e saques mostram em R$ o valor que saiu/entrou do caixa. A divisão de lucro só é descontada quando a mesa registra.</p>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-void]');if(!b||!isStaff())return;const l=D.ledger.find(x=>x.id===b.dataset.void);if(!l)return;
   const grp=l.group?D.ledger.filter(x=>x.group===l.group&&!x.void):[l];
   const why=await ask({title:'Estornar lançamento',msg:`${esc(LT[l.type])}${grp.length>1?` (${grp.length} clientes da conta)`:''}${l.date?' em '+dBR(l.date):''}. O lançamento continua no extrato, riscado, com o motivo.`,input:true,placeholder:'ex.: valor digitado errado',ok:'Estornar',danger:true});if(why===null)return;
@@ -299,15 +299,31 @@ function replaceModal(id){const z=PH(id);const accs=phAccs(id).filter(a=>a.statu
 let CMP='m';
 function vComissoes(){const evs=[];for(const c of clients())for(const e of FIN[c.id].com)evs.push(e);evs.sort((a,b)=>b.t-a.t);
   const months=[...new Set(evs.map(e=>msDay(e.t).slice(0,7)))].filter(x=>x<today().slice(0,7)).sort().reverse();
-  $('#main').innerHTML=`<h1>Comissões</h1><p class="sub">Calculadas a cada saque com lucro novo: 50% do cliente; o resto dividido em três (cada sócio 1/3, agentes do cliente 1/3).</p>
-   <div class="filters" style="margin-top:14px;grid-template-columns:1fr"><select id="cp">${opt([['m','Este mês'],...months.map(x=>['M:'+x,mName(x)]),['all','Todo o período']],CMP)}</select></div><div id="ck"></div><div id="ct"></div><div id="cacerto"></div>`;
+  const disp=clients().map(c=>({c,f:FIN[c.id]})).filter(x=>x.f&&x.f.comDisp>0.004);
+  $('#main').innerHTML=`<h1>Comissões</h1><p class="sub">Só contam as comissões que o admin registra. A sugestão segue a regra da mesa: 50% do lucro sacado fica com o cliente; o resto é dividido em três (cada sócio 1/3, agentes do cliente 1/3).</p>
+   ${isA()?`<div class="sec"><h2>Disponível para registrar</h2><span class="sub">sugestão, ainda não descontada</span></div>${disp.length?`<div class="scroll"><table class="rows"><thead><tr><th data-r="t">Cliente</th><th class="n">Lucro sacado</th><th class="n">Já registrado</th><th class="n" data-r="a">Sugestão</th><th></th></tr></thead><tbody>${disp.map(({c,f})=>`<tr><td><b>${esc(c.name)}</b></td><td class="n">${rs(f.lucroReal)}</td><td class="n">${rs(f.comTot)}</td><td class="n pos"><b>${rs(f.comDisp)}</b></td><td class="n"><button class="btn sm" data-creg="${c.id}">Registrar comissão</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma comissão disponível no momento.</div>'}`:''}
+   <div class="sec"><h2>Registradas</h2></div>
+   <div class="filters" style="grid-template-columns:1fr"><select id="cp">${opt([['m','Este mês'],...months.map(x=>['M:'+x,mName(x)]),['all','Todo o período']],CMP)}</select></div><div id="ck"></div><div id="ct"></div><div id="cacerto"></div>`;
+  $$('[data-creg]').forEach(b=>b.onclick=()=>comModal(b.dataset.creg));
   drawAcerto(evs);
-  const draw=()=>{const L=evs.filter(e=>inPer(msDay(e.t),CMP));const tot={};let lucro=0,base=0,cli=0;for(const e of L){lucro+=e.lucro;base+=e.base;cli+=e.cli;for(const k in e.parts)tot[k]=(tot[k]||0)+e.parts[k]}
+  const draw=()=>{const L=evs.filter(e=>inPer(msDay(e.t),CMP));const tot={};let sum=0;for(const e of L){sum+=e.amount;for(const k in e.parts)tot[k]=(tot[k]||0)+e.parts[k]}
     const ids=Object.keys(tot).filter(k=>isA()||k===ME.id).sort((a,b)=>(U(a)?.role==='admin'?0:1)-(U(b)?.role==='admin'?0:1));
-    $('#ck').innerHTML=`<div class="kp">${isA()?kpi('Lucro sacado',rs(lucro),`${rs(base)} gerou comissão`)+kpi('Parte dos clientes',rs(cli+lucro-base)):''}${ids.map(k=>kpi(isA()?esc(uname(k)):'Sua comissão',rs(tot[k]),isA()?(U(k)?.role==='admin'?'sócio':'agente'):'',''+'',k===ME.id&&isG())).join('')||kpi('Comissões','R$ 0,00','nenhum saque com lucro')}</div>`;
+    $('#ck').innerHTML=`<div class="kp">${isA()?kpi('Comissões registradas',rs(sum),L.length+' registro'+(L.length===1?'':'s')):''}${ids.map(k=>kpi(isA()?esc(uname(k)):'Sua comissão',rs(tot[k]),isA()?(U(k)?.role==='admin'?'sócio':'agente'):'','',k===ME.id&&isG())).join('')||(isA()?'':kpi('Sua comissão','R$ 0,00','nenhuma registrada'))}</div>`;
     const cols=isA()?[...new Set(L.flatMap(e=>Object.keys(e.parts)))].sort((a,b)=>(U(a)?.role==='admin'?0:1)-(U(b)?.role==='admin'?0:1)):[ME.id];
-    $('#ct').innerHTML=L.length?`<div class="scroll"><table class="rows"><thead><tr><th data-r="nl">Data</th><th data-r="t">Cliente</th><th data-r="nl">Conta</th><th class="n" data-r="a">Lucro do saque</th><th class="n">Recuperou</th><th class="n">Base</th><th class="n">Cliente</th>${cols.map(k=>`<th class="n">${esc(isA()?uname(k):'Você')}</th>`).join('')}</tr></thead><tbody>${L.map(e=>`<tr><td>${dtBR(e.t)}</td><td>${esc(uname(e.cid))}</td><td>${esc(accName(ACC(e.acc)))}</td><td class="n">${rs(e.lucro)}</td><td class="n">${e.rec>0.004?rs(e.rec):'—'}</td><td class="n">${rs(e.base)}</td><td class="n">${rs(e.cli)}</td>${cols.map(k=>`<td class="n">${e.parts[k]?rs(e.parts[k]):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum saque com lucro neste período.</div>'};
+    $('#ct').innerHTML=L.length?`<div class="scroll"><table class="rows"><thead><tr><th data-r="nl">Data</th><th data-r="t">Cliente</th><th data-r="nl">Obs.</th><th class="n" data-r="a">Comissão</th>${cols.map(k=>`<th class="n">${esc(isA()?uname(k):'Você')}</th>`).join('')}</tr></thead><tbody>${L.map(e=>`<tr><td>${dtBR(e.t)}</td><td>${esc(uname(e.cid))}</td><td class="hint">${esc(e.note)}</td><td class="n">${rs(e.amount)}</td>${cols.map(k=>`<td class="n">${e.parts[k]?rs(e.parts[k]):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma comissão registrada neste período.</div>'};
   $('#cp').onchange=e=>{CMP=e.target.value;draw()};draw()}
+/* registrar comissão (só admin): sai da banca do cliente e é dividida entre sócios e agentes do cliente */
+function comModal(cid){if(!isA())return;const c=U(cid),f=FIN[cid];if(!c||!f)return;const ags=c.agentIds||[];
+  const split=v=>splitCommission(2*v,admins(),ags).parts;
+  openModal(`<div class="mh"><div><h2>Registrar comissão</h2><p class="sub">${esc(c.name)} · sugestão ${rs(f.comDisp)}</p></div><button class="btn ghost" data-close>Fechar</button></div>
+   <p class="hint" style="margin-bottom:10px">Lucro sacado ${rs(f.lucroReal)} · já registrado ${rs(f.comTot)}${f.carry>0.004?` · prejuízo a recuperar ${rs(f.carry)}`:''}. O valor sai da banca do cliente e aparece no extrato dele como "Divisão de lucro".</p>
+   <form id="cmf" class="grid">${fld('Valor da comissão (R$)',inp('amount',f.comDisp>0.004?String(f.comDisp).replace('.',','):'','num','required'))}${fld('Data',inp('date',today(),'date'))}${fld('Observação (ex.: referente a dezembro)',inp('note',''),1)}
+    <div class="wide hint" id="cmsplit"></div><div class="row wide"><button class="btn pri">Registrar comissão</button></div></form>`);
+  const fm=$('#cmf'),sp=()=>{const v=num(val(fm,'amount'))||0,P=split(v);$('#cmsplit').innerHTML='Divisão: '+(Object.entries(P).map(([k,x])=>`${esc(uname(k))} ${rs(R2(x))}`).join(' · ')||'—')};
+  fm.querySelector('[name=amount]').oninput=sp;sp();
+  fm.onsubmit=async e=>{e.preventDefault();const v=num(val(fm,'amount'));if(!v||v<0){toast('Informe o valor');return}
+    const parts=Object.fromEntries(Object.entries(split(v)).map(([k,x])=>[k,R2(x)]));
+    if(await save([{op:'set',c:'ledger',id:nid('l'),v:{type:'comissao',clientId:cid,agentIds:ags,amount:v,parts,date:val(fm,'date')||today(),time:new Date().toTimeString().slice(0,5),note:val(fm,'note'),by:ME.id,createdAt:Date.now()}}],'Comissão registrada')){closeModal();render()}}}
 
 /* acerto: comissão gerada (desde o início) − pagamentos registrados = a pagar */
 function drawAcerto(evs){const gen={};for(const e of evs)for(const k in e.parts)gen[k]=(gen[k]||0)+e.parts[k];
@@ -400,13 +416,13 @@ function vInicio(){const f=FIN[ME.id];if(!f){$('#main').innerHTML='<div class="e
    <div class="sec"><h2>Suas contas abertas</h2></div>
    ${open.length?`<div class="lc">${open.map(a=>`<div class="cc" style="cursor:default"><b>${esc(a.house)}</b><div class="l">Saldo livre<em>${mc(a.saldo*(a.shared?a.share:1),a.cur)}</em></div><div class="l">Em jogo<em>${mc(a.emJogo*(a.shared?a.share:1),a.cur)}</em></div><div class="l">Em R$<em>${rs(a.myPatrBRL)}</em></div></div>`).join('')}</div>`:'<div class="empty">Nenhuma conta aberta no momento.</div>'}
    <div class="sec"><h2>Apostas pendentes</h2><a class="hint" href="#apostas">ver todas (${pend})</a></div><div id="plist"></div><span id="psum" hidden></span>
-   <p class="hint" style="margin-top:20px">Como lemos os números: aposta pendente não é prejuízo, o valor fica "em jogo". O lucro é dividido só quando há saque de uma casa com lucro novo; prejuízo de conta encerrada é recuperado antes de qualquer comissão. Contas em dólar aparecem em R$ pela cotação US$ 1 = ${rs(S.usdRate)}.</p>`;
+   <p class="hint" style="margin-top:20px">Como lemos os números: aposta pendente não é prejuízo, o valor fica "em jogo". A divisão de lucro só é descontada quando a mesa registra; prejuízo de conta encerrada é recuperado antes de qualquer comissão. Contas em dólar aparecem em R$ pela cotação US$ 1 = ${rs(S.usdRate)}.</p>`;
   rPend()}
 function vExtrato(){const f=FIN[ME.id];if(!f){$('#main').innerHTML='<div class="empty">Carregando…</div>';return}
   $('#main').innerHTML=`<h1>Extrato</h1><p class="sub">Seu dinheiro: aportes, depósitos, saques, custos e divisão de lucro, com data e hora.</p><div style="margin-top:14px">${finKPIs(f,false)}</div>
    <div class="kp">${kpi('Lucro sacado',rs(f.lucroReal))}${kpi('Comissões descontadas',rs(f.comTot))}${f.carry>0.004?kpi('Prejuízo a recuperar',rs(f.carry),'antes de nova comissão','neg'):''}</div>
    <div class="sec"><h2>Movimentações</h2></div>${extratoTable(ME.id,false)}
-   <p class="hint" style="margin-top:20px">Aposta pendente não é prejuízo, o valor fica "em jogo". O lucro é dividido só quando há saque de uma casa com lucro novo; prejuízo de conta encerrada é recuperado antes de qualquer comissão. Contas em dólar aparecem em R$ pela cotação US$ 1 = ${rs(S.usdRate)}.</p>`}
+   <p class="hint" style="margin-top:20px">Aposta pendente não é prejuízo, o valor fica "em jogo". A divisão de lucro só é descontada quando a mesa registra; prejuízo de conta encerrada é recuperado antes de qualquer comissão. Contas em dólar aparecem em R$ pela cotação US$ 1 = ${rs(S.usdRate)}.</p>`}
 
 /* ================= NOTIFICAÇÕES ================= */
 let tgPoll=null;
