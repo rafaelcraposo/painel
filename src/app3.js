@@ -26,7 +26,7 @@ function pickAcc(cid,fn){const accs=D.accounts.filter(a=>accClients(a).includes(
   openModal(`<div class="mh"><h2>Qual conta?</h2><button class="btn ghost" data-close>Fechar</button></div>${accs.map(a=>`<button class="btn" style="width:100%;margin-bottom:8px;justify-content:space-between" data-pk="${a.id}"><span>${esc(accName(a))}</span><span class="hint">${a.status==='encerrada'?'encerrada':mc(AF[a.id]?.saldo||0,accCur(a))}</span></button>`).join('')}`);
   $$('[data-pk]').forEach(b=>b.onclick=()=>{closeModal();fn(b.dataset.pk)})}
 function accTable(accs,showClient,cid){if(!accs.length)return'<div class="empty">Nenhuma conta.</div>';
-  return`<div class="scroll"><table class="rows"><thead><tr><th data-r="t">Conta</th><th data-r="nl">Clientes</th><th>Titular</th><th data-r="nl">Celular</th><th data-r="nl">Status</th><th class="n" data-r="x">Depositado</th><th class="n" data-r="x">Sacado</th><th class="n">Resultado</th><th class="n">Em jogo</th><th class="n" data-r="a">Saldo livre</th></tr></thead><tbody>${
+  return`<div class="scroll"><table class="rows"><thead><tr><th data-r="t">Conta</th><th data-r="nl">Clientes</th><th>Titular</th><th data-r="nl">Celular</th><th data-r="nl">Status</th><th class="n" data-r="x">Depositado</th><th class="n" data-r="x">Sacado</th><th class="n">Resultado</th><th class="n">Em jogo</th><th class="n" data-r="a">Disponível na casa</th></tr></thead><tbody>${
    accs.sort((a,b)=>(a.status==='encerrada')-(b.status==='encerrada')||a.house.localeCompare(b.house)).map(a=>{const x=AF[a.id]||{},cur=accCur(a),p=PRIV(a.id),phs=phIds(p).map(PH).filter(Boolean),miss=accMissing(a);
     const who=accClients(a).map(id=>uname(id)+(cid&&accClients(a).length>1&&id===cid?` (${Math.round((x.share?x.share(id):1)*100)}%)`:'')).join(', ');
     return`<tr class="click" data-acc="${a.id}"><td><b>${esc(accName(a))}</b> <span class="hint">${SYM[cur]}</span>${miss.length?' '+missTag(miss):''}</td><td>${esc(who)}</td><td>${esc(p.owner||'—')}</td><td>${phs.length?phs.map(z=>'📱 '+esc(z.name||'Celular')).join(', '):'—'}</td>
@@ -90,7 +90,7 @@ function ledModal(cid,type,accId){const c=U(cid);const accs=D.accounts.filter(a=
 
 /* ---- saque: o site sugere a divisão pelo capital de cada cliente; o agente confirma ou edita ---- */
 function saqueModal(accId){const a=ACC(accId),af=AF[accId],cur=accCur(a),ids=accClients(a);
-  openModal(`<div class="mh"><div><h2>Saque · ${esc(accName(a))}</h2><p class="sub">Saldo livre ${mc(af.saldo,cur)} · depositado ainda na casa ${mc(af.cap,cur)}</p></div><button class="btn ghost" data-close>Fechar</button></div>
+  openModal(`<div class="mh"><div><h2>Saque · ${esc(accName(a))}</h2><p class="sub">Disponível na casa ${mc(af.saldo,cur)} · depositado ainda na casa ${mc(af.cap,cur)}</p></div><button class="btn ghost" data-close>Fechar</button></div>
    <form id="sqf" class="grid">${fld(`Valor sacado (${SYM[cur]})`,inp('amount','','num','required'))}${cur==='USD'?fld('Quanto entrou em R$',inp('brl','','num','required')):''}
     ${fld('Data',inp('date',today(),'date'))}${fld('Hora',inp('time',nowHM(),'time'))}
     <div class="wide"><div class="hint" style="font-weight:700;margin:6px 0">Divisão entre os clientes da conta (sugestão pelo capital de cada um; pode editar)</div>
@@ -117,7 +117,7 @@ function accModal(id,preClients){const a=id?ACC(id):null,p=id?PRIV(id):{};const 
   openModal(`<div class="mh"><div><h2>${a?'Conta '+esc(accName(a)):'Nova conta'}</h2>${a?`<p class="sub">${esc(accWho(a))} · moeda ${SYM[cur]} · unidade ${mc(accUnit({...a,cur},D),cur)}</p>`:''}</div><button class="btn ghost" data-close>Fechar</button></div>
    ${a?`<div class="phbar">${pick.size?[...pick].map(x=>`<span class="phpill">📱 ${esc(phLabel(PH(x)))}${PH(x).active===false?' (inativo)':''}</span>`).join(''):'<span class="phpill none">📱 sem celular</span>'}</div>`:''}
    ${miss.length?`<div class="alert bad">Falta preencher: ${esc(miss.join(', '))}</div>`:''}
-   ${a&&x?`<div class="kp">${kpi('Saldo livre',mc(x.saldo,cur))}${kpi('Em jogo',mc(x.emJogo,cur))}${kpi('Resultado',mcs(x.res,cur),'',cls(x.res))}${kpi('Depositado ainda na casa',mc(x.cap,cur))}</div>`:''}
+   ${a&&x?`<div class="kp">${kpi('Disponível na casa',mc(x.saldo,cur))}${kpi('Em jogo',mc(x.emJogo,cur))}${kpi('Resultado',mcs(x.res,cur),'',cls(x.res))}${kpi('Depositado ainda na casa',mc(x.cap,cur))}</div>`:''}
    <form id="af" class="grid">${fld('Casa',`<select name="house">${opt(houses().map(h=>[h.name,h.name+' ('+SYM[h.cur]+')']),a?.house||S.book||'1win')}</select>`)}
     ${fld('Apelido (ex.: conta 2)',inp('nick',a?.nick))}${fld(`Unidade padrão (<span id="aucur">${SYM[cur||curOf(S.book||'1win')]}</span>)`,inp('unit',a?(nnum(a.unit)>0?a.unit:(accUnit({...a,cur},D)||'')):'','num','placeholder="valor de 1 unidade"'))}${fld('Nome da pessoa (titular)',inp('owner',p.owner))}
     ${fld('CPF',inp('cpf',p.cpf,'text','inputmode="numeric" placeholder="000.000.000-00"'))}${fld('E-mail',inp('email',p.email,'email'))}${fld('Data de nascimento',inp('birth',p.birth,'date'))}
@@ -158,8 +158,8 @@ function accHistory(a){const cur=accCur(a);const E=[];
 /* correção de saldo: só administrador, com motivo obrigatório (fica no histórico da conta) */
 function saldoModal(id){if(!isA())return;const a=ACC(id),x=AF[id],cur=accCur(a);
   openModal(`<div class="mh"><div><h2>Corrigir saldo</h2><p class="sub">${esc(accName(a))} · ${esc(accWho(a))}</p></div><button class="btn ghost" data-close>Fechar</button></div>
-   <div class="kp">${kpi('Saldo livre no site',mc(x.saldo,cur))}${kpi('Em jogo',mc(x.emJogo,cur))}</div>
-   <form id="sf" class="grid">${fld(`Saldo livre que a casa mostra (${SYM[cur]})`,inp('real','','num','required'))}${fld('Diferença','<b id="sdiff" style="display:block;padding:12px 0">—</b>')}
+   <div class="kp">${kpi('Disponível na casa (no site)',mc(x.saldo,cur))}${kpi('Em jogo',mc(x.emJogo,cur))}</div>
+   <form id="sf" class="grid">${fld(`Disponível que a casa mostra (${SYM[cur]})`,inp('real','','num','required'))}${fld('Diferença','<b id="sdiff" style="display:block;padding:12px 0">—</b>')}
     ${fld('Motivo (obrigatório)',`<textarea name="why" required placeholder="ex.: bônus da casa creditado; taxa de saque; aposta anulada pela casa"></textarea>`,1)}
     <div class="row wide"><button class="btn pri">Corrigir saldo</button></div></form>
    <p class="hint">A diferença entra como correção na conta, com o seu nome e o motivo, no histórico da conta. Não apaga nada.</p>`);
@@ -414,7 +414,7 @@ function vInicio(){const f=FIN[ME.id];if(!f){$('#main').innerHTML='<div class="e
    <div style="margin-top:14px">${finKPIs(f,false)}</div>
    <div class="kp">${kpi('Lucro sacado',rs(f.lucroReal))}${kpi('Comissões descontadas',rs(f.comTot))}${f.carry>0.004?kpi('Prejuízo a recuperar',rs(f.carry),'antes de nova comissão','neg'):''}</div>
    <div class="sec"><h2>Suas contas abertas</h2></div>
-   ${open.length?`<div class="lc">${open.map(a=>`<div class="cc" style="cursor:default"><b>${esc(a.house)}</b><div class="l">Saldo livre<em>${mc(a.saldo*(a.shared?a.share:1),a.cur)}</em></div><div class="l">Em jogo<em>${mc(a.emJogo*(a.shared?a.share:1),a.cur)}</em></div><div class="l">Em R$<em>${rs(a.myPatrBRL)}</em></div></div>`).join('')}</div>`:'<div class="empty">Nenhuma conta aberta no momento.</div>'}
+   ${open.length?`<div class="lc">${open.map(a=>`<div class="cc" style="cursor:default"><b>${esc(a.house)}</b><div class="l">Disponível na casa<em>${mc(a.saldo*(a.shared?a.share:1),a.cur)}</em></div><div class="l">Em jogo<em>${mc(a.emJogo*(a.shared?a.share:1),a.cur)}</em></div><div class="l">Em R$<em>${rs(a.myPatrBRL)}</em></div></div>`).join('')}</div>`:'<div class="empty">Nenhuma conta aberta no momento.</div>'}
    <div class="sec"><h2>Apostas pendentes</h2><a class="hint" href="#apostas">ver todas (${pend})</a></div><div id="plist"></div><span id="psum" hidden></span>
    <p class="hint" style="margin-top:20px">Como lemos os números: aposta pendente não é prejuízo, o valor fica "em jogo". A divisão de lucro só é descontada quando a mesa registra; prejuízo de conta encerrada é recuperado antes de qualquer comissão. Contas em dólar aparecem em R$ pela cotação US$ 1 = ${rs(S.usdRate)}.</p>`;
   rPend()}
