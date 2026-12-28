@@ -39,6 +39,7 @@ textarea:focus,input:focus,select:focus{outline:none;border-color:var(--pri);box
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .grid .wide{grid-column:1/-1}
 label.f{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px;font-weight:600}
+label.f{justify-content:flex-end;min-width:0}label.f>.fl{line-height:1.25}
 label.c{display:flex;align-items:center;gap:8px;font-size:15px;min-height:40px;cursor:pointer}
 label.c input{width:20px;height:20px;min-height:0;accent-color:var(--pri)}
 input,select{font:16px 'Bricolage Grotesque',system-ui,sans-serif;min-height:42px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);width:100%}
@@ -977,7 +978,7 @@ const QS=new URLSearchParams(location.search);
 const DEMO=QS.has('demo');
 const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
 /* atualização automática: o GitHub guarda a página em cache por alguns minutos; ao detectar versão nova, recarrega sozinho */
-const BUILD='1798480749';
+const BUILD='1798480922';
 async function checkUpdate(){if(DEMO||location.protocol==='file:')return;try{const t=await(await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&!document.querySelector('#modal.open')&&!F&&!(typeof tgPending==='function'&&tgPending())){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}catch{}}
 if(new URLSearchParams(location.search).get('v')&&!DEMO){const u=new URL(location.href);u.searchParams.delete('v');history.replaceState(null,'',u.toString())}
@@ -1026,7 +1027,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.clos
 addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 const val=(root,k)=>{const e=root.querySelector(`[name="${k}"]`);return e?(e.type==='checkbox'?e.checked:e.value.trim()):''};
 const opt=(list,v)=>list.map(x=>Array.isArray(x)?`<option value="${esc(x[0])}"${x[0]===v?' selected':''}>${esc(x[1])}</option>`:`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
-const fld=(lab,inner,wide)=>`<label class="f${wide?' wide':''}">${lab}${inner}</label>`;
+const fld=(lab,inner,wide)=>`<label class="f${wide?' wide':''}"><span class="fl">${lab}</span>${inner}</label>`;
 const inp=(name,v,type='text',extra='')=>`<input name="${name}" type="${type}" value="${esc(v??'')}" ${type==='num'?'inputmode="decimal"':''} ${extra}>`.replace('type="num"','type="text"');
 
 /* ================= ESTADO ================= */

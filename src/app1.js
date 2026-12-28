@@ -53,7 +53,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.clos
 addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 const val=(root,k)=>{const e=root.querySelector(`[name="${k}"]`);return e?(e.type==='checkbox'?e.checked:e.value.trim()):''};
 const opt=(list,v)=>list.map(x=>Array.isArray(x)?`<option value="${esc(x[0])}"${x[0]===v?' selected':''}>${esc(x[1])}</option>`:`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
-const fld=(lab,inner,wide)=>`<label class="f${wide?' wide':''}">${lab}${inner}</label>`;
+const fld=(lab,inner,wide)=>`<label class="f${wide?' wide':''}"><span class="fl">${lab}</span>${inner}</label>`;
 const inp=(name,v,type='text',extra='')=>`<input name="${name}" type="${type}" value="${esc(v??'')}" ${type==='num'?'inputmode="decimal"':''} ${extra}>`.replace('type="num"','type="text"');
 
 /* ================= ESTADO ================= */
