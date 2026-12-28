@@ -4,7 +4,7 @@
    - Apostas pertencem à CONTA. O resultado fica na conta; só no saque/encerramento é dividido entre os clientes.
    - Depósito: cada cliente põe X na moeda da conta, pagando Y em R$.
    - Saque: o agente diz quanto do saque é de cada cliente (o site sugere pelo capital de cada um dentro da conta)
-     e quanto entrou em R$. Lucro é a parte do saque acima do capital ainda dentro da conta; comissão em R$.
+     e quanto entrou em R$. Lucro é a parte do saque acima do que foi depositado e ainda não voltou (o depósito sai primeiro); comissão em R$.
    - Encerramento: o capital que não voltou vira prejuízo; o agente decide quanto é de cada cliente (lançamento "perda").
    - Lucro novo primeiro recupera perdas e custos; o que sobra: 50% cliente, 50% dividido em 3 (2 sócios + agentes).
    - Totais do cliente em R$: dinheiro dentro das casas em dólar é convertido pela cotação do admin. */
@@ -52,8 +52,9 @@ function accountFin(ac,D,S){const cur=ac.cur||'BRL';const items=[];const cl={};c
     else if(it.k==='pl'){B+=it.v;pl+=it.v}
     else if(it.k==='fecha'){lossCur+=capTot();for(const id in cl)cl[id].cap=0}
     else if(it.k==='saq'){const S0=it.ls.reduce((s,l)=>s+nnum(l.amount),0);if(S0<=0)continue;
-      const r=Math.max(0,Math.min(S0,B-capTot()));B-=S0;saq+=S0;real+=r;
-      for(const l of it.ls){const c=C(l.clientId),s=nnum(l.amount);if(s<=0)continue;let ri=r*s/S0;const back=s-ri,cb=Math.min(back,c.cap);c.cap-=cb;ri+=back-cb;
+      B-=S0;saq+=S0;
+      /* o depósito sai primeiro: o saque só vira lucro depois de devolver todo o depósito do cliente na conta */
+      for(const l of it.ls){const c=C(l.clientId),s=nnum(l.amount);if(s<=0)continue;const cb=Math.min(s,c.cap);c.cap-=cb;const ri=s-cb;real+=ri;
         const b=brlOf(l,cur,S);c.saq+=s;c.saqBRL+=b;c.lucro+=ri;const rb=b*ri/s;c.lucroBRL+=rb;if(rb>0.004)c.ev.push({t:ledT(l),k:'lucro',v:rb,acc:ac.id,ref:l})}}}
   const pend=al.filter(a=>!allocDone(a)),emJogo=pend.reduce((s,a)=>s+nnum(a.stake),0);
   const ct=capTot(),dt=Object.values(cl).reduce((s,c)=>s+c.dep,0),ids=Object.keys(cl);

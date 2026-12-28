@@ -90,7 +90,7 @@ function ledModal(cid,type,accId){const c=U(cid);const accs=D.accounts.filter(a=
 
 /* ---- saque: o site sugere a divisão pelo capital de cada cliente; o agente confirma ou edita ---- */
 function saqueModal(accId){const a=ACC(accId),af=AF[accId],cur=accCur(a),ids=accClients(a);
-  openModal(`<div class="mh"><div><h2>Saque · ${esc(accName(a))}</h2><p class="sub">Saldo livre ${mc(af.saldo,cur)} · capital ainda dentro ${mc(af.cap,cur)}</p></div><button class="btn ghost" data-close>Fechar</button></div>
+  openModal(`<div class="mh"><div><h2>Saque · ${esc(accName(a))}</h2><p class="sub">Saldo livre ${mc(af.saldo,cur)} · depositado ainda na casa ${mc(af.cap,cur)}</p></div><button class="btn ghost" data-close>Fechar</button></div>
    <form id="sqf" class="grid">${fld(`Valor sacado (${SYM[cur]})`,inp('amount','','num','required'))}${cur==='USD'?fld('Quanto entrou em R$',inp('brl','','num','required')):''}
     ${fld('Data',inp('date',today(),'date'))}${fld('Hora',inp('time',nowHM(),'time'))}
     <div class="wide"><div class="hint" style="font-weight:700;margin:6px 0">Divisão entre os clientes da conta (sugestão pelo capital de cada um; pode editar)</div>
@@ -117,7 +117,7 @@ function accModal(id,preClients){const a=id?ACC(id):null,p=id?PRIV(id):{};const 
   openModal(`<div class="mh"><div><h2>${a?'Conta '+esc(accName(a)):'Nova conta'}</h2>${a?`<p class="sub">${esc(accWho(a))} · moeda ${SYM[cur]} · unidade ${mc(accUnit({...a,cur},D),cur)}</p>`:''}</div><button class="btn ghost" data-close>Fechar</button></div>
    ${a?`<div class="phbar">${pick.size?[...pick].map(x=>`<span class="phpill">📱 ${esc(phLabel(PH(x)))}${PH(x).active===false?' (inativo)':''}</span>`).join(''):'<span class="phpill none">📱 sem celular</span>'}</div>`:''}
    ${miss.length?`<div class="alert bad">Falta preencher: ${esc(miss.join(', '))}</div>`:''}
-   ${a&&x?`<div class="kp">${kpi('Saldo livre',mc(x.saldo,cur))}${kpi('Em jogo',mc(x.emJogo,cur))}${kpi('Resultado',mcs(x.res,cur),'',cls(x.res))}${kpi('Capital ainda dentro',mc(x.cap,cur))}</div>`:''}
+   ${a&&x?`<div class="kp">${kpi('Saldo livre',mc(x.saldo,cur))}${kpi('Em jogo',mc(x.emJogo,cur))}${kpi('Resultado',mcs(x.res,cur),'',cls(x.res))}${kpi('Depositado ainda na casa',mc(x.cap,cur))}</div>`:''}
    <form id="af" class="grid">${fld('Casa',`<select name="house">${opt(houses().map(h=>[h.name,h.name+' ('+SYM[h.cur]+')']),a?.house||S.book||'1win')}</select>`)}
     ${fld('Apelido (ex.: conta 2)',inp('nick',a?.nick))}${fld(`Unidade padrão (<span id="aucur">${SYM[cur||curOf(S.book||'1win')]}</span>)`,inp('unit',a?(nnum(a.unit)>0?a.unit:(accUnit({...a,cur},D)||'')):'','num','placeholder="valor de 1 unidade"'))}${fld('Nome da pessoa (titular)',inp('owner',p.owner))}
     ${fld('CPF',inp('cpf',p.cpf,'text','inputmode="numeric" placeholder="000.000.000-00"'))}${fld('E-mail',inp('email',p.email,'email'))}${fld('Data de nascimento',inp('birth',p.birth,'date'))}
@@ -173,7 +173,7 @@ function closeAccModal(id){const a=ACC(id),x=AF[id],cur=accCur(a),ids=accClients
   const sugg=cid=>{const c=x.cl[cid]||{cap:0,dep:0,depBRL:0};return R2(c.dep>0?c.cap*c.depBRL/c.dep:c.cap*rateOf(cur,S))};
   openModal(`<div class="mh"><h2>Encerrar ${esc(accName(a))}</h2><button class="btn ghost" data-close>Fechar</button></div>
    ${x.nPend?`<div class="alert">Esta conta tem ${x.nPend} aposta${x.nPend>1?'s':''} pendente${x.nPend>1?'s':''}. Elas continuam valendo quando forem resolvidas.</div>`:''}
-   <p>Antes de encerrar, registre o último saque (se houver). Capital que ainda não voltou: <b>${mc(x.cap,cur)}</b>. Esse valor vira <b>prejuízo a recuperar</b>; defina quanto é de cada cliente, em R$.</p>
+   <p>Antes de encerrar, registre o último saque (se houver). Depositado que ainda não voltou: <b>${mc(x.cap,cur)}</b>. Esse valor vira <b>prejuízo a recuperar</b>; defina quanto é de cada cliente, em R$.</p>
    <form id="cf" class="grid">${fld('Motivo',`<select name="why">${opt(['Limitada','Bloqueada','Outro'],'Limitada')}</select>`)}${fld('Data',inp('date',today(),'date'))}
     <div class="wide">${ids.map(cid=>`<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><span style="flex:1">${esc(uname(cid))} <span class="hint">capital ${mc(x.cl[cid]?.cap||0,cur)}</span></span><input class="w" style="width:120px" data-ls="${cid}" inputmode="decimal" value="${String(sugg(cid)).replace('.',',')}"></div>`).join('')}<p class="hint">Sugestão: capital de cada um dentro da conta, pelo custo em R$ dos depósitos dele.</p></div>
     <div class="row wide"><button class="btn dng">Encerrar conta</button></div></form>
